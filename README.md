@@ -1,132 +1,353 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Finance API — Gestão Financeira Corporativa
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API REST para uma plataforma de gestão financeira corporativa, desenvolvida como parte do desafio técnico da Teck Soluções.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+A aplicação permite que usuários registrem e acompanhem receitas e despesas, organizem movimentações por categorias e consultem indicadores financeiros por meio de um dashboard.
 
-## Description
+## Tecnologias utilizadas
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- **Node.js 24** — ambiente de execução.
+- **NestJS 12** — framework para construção da API.
+- **TypeScript** — tipagem estática em modo strict.
+- **PostgreSQL** — banco de dados relacional.
+- **Prisma ORM 7** — acesso ao banco e gerenciamento de migrations.
+- **JWT** — autenticação e proteção das rotas.
+- **Passport** — estratégia de autenticação JWT.
+- **bcrypt** — hash de senhas.
+- **class-validator / class-transformer** — validação e transformação dos DTOs.
+- **Jest** — testes automatizados.
+- **Oxlint** — análise estática do código.
 
-## Project setup
+## Funcionalidades
 
-```bash
-$ npm install
+### Autenticação
+
+- Registro de usuários com nome, e-mail e senha.
+- Login com autenticação JWT.
+- Proteção de rotas por meio de Guards.
+- Senhas armazenadas utilizando hash com bcrypt.
+
+### Categorias
+
+- Cadastro de categorias.
+- Listagem das categorias do usuário autenticado.
+- Consulta individual.
+- Atualização e exclusão.
+- Descrição opcional.
+
+### Transações financeiras
+
+- Cadastro de receitas e despesas.
+- Listagem paginada.
+- Filtros por tipo, categoria e período.
+- Consulta individual.
+- Atualização e exclusão de transações.
+- Isolamento dos registros por usuário autenticado.
+
+### Dashboard
+
+- Saldo atual, calculado pela diferença entre receitas e despesas.
+- Total de receitas no período.
+- Total de despesas no período.
+- Três categorias com maior volume de despesas.
+
+Os indicadores financeiros são calculados pela API utilizando consultas e agregações no banco de dados.
+
+## Arquitetura e decisões técnicas
+
+A aplicação utiliza uma arquitetura modular do NestJS, separando as responsabilidades por domínio:
+
+| Módulo             | Responsabilidade                      |
+| ------------------ | ------------------------------------- |
+| AuthModule         | Registro, login e autenticação JWT    |
+| UsersModule        | Operações relacionadas aos usuários   |
+| CategoriesModule   | Gerenciamento de categorias           |
+| TransactionsModule | Movimentações financeiras e dashboard |
+| PrismaModule       | Acesso ao banco de dados              |
+
+**Autorização:** as operações protegidas utilizam JWT e obtêm a identificação do usuário autenticado a partir do token. As consultas e operações de alteração são limitadas aos registros pertencentes a esse usuário.
+
+**Validação:** DTOs utilizam class-validator e class-transformer. A aplicação configura um ValidationPipe global com `whitelist`, `transform` e `forbidNonWhitelisted`.
+
+**Banco de dados:** PostgreSQL com Prisma ORM. As alterações no modelo de dados são controladas por migrations.
+
+**Valores financeiros:** os valores monetários são armazenados utilizando Decimal, com precisão de duas casas decimais.
+
+**Tratamento de erros:** um filtro global padroniza as respostas de exceções HTTP.
+
+## Estrutura do projeto
+
+```text
+finance-api/
+├── prisma/
+│   ├── migrations/
+│   ├── schema.prisma
+│   └── seed.ts
+├── src/
+│   ├── auth/
+│   ├── categories/
+│   ├── common/
+│   │   └── filters/
+│   ├── generated/
+│   ├── prisma/
+│   ├── transactions/
+│   ├── users/
+│   ├── app.module.ts
+│   └── main.ts
+├── test/
+├── prisma7.config.ts
+├── .env.example
+├── package.json
+└── tsconfig.json
 ```
 
-## Compile and run the project
+## Pré-requisitos
+
+- Node.js 24.x.
+- npm.
+- PostgreSQL.
+- Git.
+
+## Configuração local
+
+### 1. Clonar o repositório
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+git clone URL_DO_REPOSITORIO_BACKEND
+cd finance-api
 ```
 
-## Run tests
+### 2. Instalar dependências
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm install
 ```
 
-## Deployment
+### 3. Configurar variáveis de ambiente
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Crie seu arquivo `.env` a partir do arquivo de exemplo:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+cp .env.example .env
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Configure as variáveis:
 
-## Observability
+| Variável           | Descrição                                          |
+| ------------------ | -------------------------------------------------- |
+| DATABASE_URL       | String de conexão com PostgreSQL                   |
+| JWT_SECRET         | Chave secreta utilizada para assinar os tokens JWT |
+| PORT               | Porta da aplicação. Padrão: 3000                   |
+| SEED_USER_PASSWORD | Senha opcional para o usuário de demonstração      |
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+Exemplo de configuração:
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+```env
+DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/finance_db?schema=public"
+JWT_SECRET="substitua-por-uma-chave-secreta-forte"
+PORT=3000
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+# Opcional
+# SEED_USER_PASSWORD="sua-senha-de-demonstracao"
+```
 
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+Substitua usuário, senha e demais parâmetros de conexão pelos dados do seu PostgreSQL.
+
+Para gerar uma chave JWT aleatória, pode ser utilizado:
 
 ```bash
-$ npx @nestjs/observe link
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+Não compartilhe o arquivo `.env` nem publique chaves ou credenciais reais no GitHub.
 
-Or do it by hand:
+### 4. Criar o banco de dados
+
+Crie um banco PostgreSQL chamado `finance_db` ou ajuste a variável `DATABASE_URL` para apontar para outro banco existente.
+
+### 5. Executar migrations
+
+Para aplicar as migrations existentes no repositório:
 
 ```bash
-$ npm install @nestjs/observe
+npx prisma migrate deploy --config prisma7.config.ts
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
+Para gerar o Prisma Client:
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+```bash
+npx prisma generate --config prisma7.config.ts
+```
 
-## Resources
+Caso o schema seja alterado durante o desenvolvimento, crie e aplique uma nova migration:
 
-Check out a few resources that may come in handy when working with NestJS:
+```bash
+npx prisma migrate dev --name nome_da_migration --config prisma7.config.ts
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+Após a criação da migration, gere novamente o Prisma Client.
 
-## Support
+### 6. Popular o banco de dados
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+O projeto disponibiliza um seed para criar um usuário de demonstração, categorias e transações iniciais.
 
-## Stay in touch
+Execute:
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+```bash
+npx prisma db seed --config prisma7.config.ts
+```
 
-## License
+O seed cria ou atualiza:
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- 1 usuário de demonstração.
+- 7 categorias financeiras.
+- 9 transações de exemplo.
+
+O comando utiliza operações `upsert`, permitindo sua execução novamente sem duplicar os registros de demonstração.
+
+### 7. Iniciar a aplicação
+
+Modo desenvolvimento:
+
+```bash
+npm run start:dev
+```
+
+A API estará disponível, por padrão, em:
+
+```text
+http://localhost:3000
+```
+
+Modo produção:
+
+```bash
+npm run build
+npm run start:prod
+```
+
+## Endpoints da API
+
+### Autenticação
+
+| Método | Endpoint         | Descrição          |
+| ------ | ---------------- | ------------------ |
+| POST   | `/auth/register` | Registrar usuário  |
+| POST   | `/auth/login`    | Autenticar usuário |
+
+### Categorias
+
+Rotas protegidas por autenticação JWT.
+
+| Método | Endpoint          | Descrição           |
+| ------ | ----------------- | ------------------- |
+| POST   | `/categories`     | Criar categoria     |
+| GET    | `/categories`     | Listar categorias   |
+| GET    | `/categories/:id` | Consultar categoria |
+| PATCH  | `/categories/:id` | Atualizar categoria |
+| DELETE | `/categories/:id` | Excluir categoria   |
+
+### Transações
+
+Rotas protegidas por autenticação JWT.
+
+| Método | Endpoint                  | Descrição                         |
+| ------ | ------------------------- | --------------------------------- |
+| POST   | `/transactions`           | Criar transação                   |
+| GET    | `/transactions`           | Listar transações                 |
+| GET    | `/transactions/:id`       | Consultar transação               |
+| PATCH  | `/transactions/:id`       | Atualizar transação               |
+| DELETE | `/transactions/:id`       | Excluir transação                 |
+| GET    | `/transactions/dashboard` | Consultar indicadores financeiros |
+
+**Filtros disponíveis em `GET /transactions`:**
+
+- `page`: página desejada.
+- `limit`: quantidade de registros por página (máximo 100).
+- `type`: `INCOME` ou `EXPENSE`.
+- `categoryId`: identificador da categoria.
+- `startDate`: data inicial do período.
+- `endDate`: data final do período.
+
+A paginação retorna os registros em `data` e as informações de paginação em `meta`.
+
+**Filtros do Dashboard:**
+
+- `startDate`: data inicial.
+- `endDate`: data final.
+
+## Testes automatizados
+
+O projeto utiliza Jest para testes unitários e de controladores.
+
+Executar todos os testes:
+
+```bash
+npm test -- --runInBand
+```
+
+Executar em modo watch:
+
+```bash
+npm run test:watch
+```
+
+Executar testes E2E:
+
+```bash
+npm run test:e2e
+```
+
+Gerar relatório de cobertura:
+
+```bash
+npm run test:cov
+```
+
+### Qualidade do código
+
+Executar análise estática:
+
+```bash
+npm run lint
+```
+
+Gerar build de produção:
+
+```bash
+npm run build
+```
+
+**Resultado da validação:** 41 testes automatizados aprovados em 8 suítes, Oxlint sem warnings ou erros e build concluído com sucesso.
+
+## Deploy
+
+O deploy público da API será disponibilizado nesta seção após a publicação.
+
+**URL da API:** Pendente de publicação.
+
+**Repositório do frontend:** URL_DO_REPOSITORIO_FRONTEND.
+
+Antes da publicação:
+
+- Configurar as variáveis de ambiente no serviço de hospedagem.
+- Utilizar um banco PostgreSQL de produção.
+- Aplicar as migrations com `prisma migrate deploy`.
+- Configurar o CORS para permitir a origem pública do frontend.
+
+## Credenciais de demonstração
+
+O seed disponibiliza um usuário para avaliação da aplicação.
+
+| Campo        | Credencial                |
+| ------------ | ------------------------- |
+| E-mail       | `demo@financecontrol.com` |
+| Senha padrão | `FinanceDemo2026!`        |
+
+Caso a variável `SEED_USER_PASSWORD` seja configurada antes da execução do seed, a senha definida nessa variável será utilizada no lugar da senha padrão.
+
+Essa conta é destinada exclusivamente à demonstração e avaliação do projeto.
+
+## Licença
+
+Projeto desenvolvido para fins de avaliação técnica no desafio da Teck Soluções.
